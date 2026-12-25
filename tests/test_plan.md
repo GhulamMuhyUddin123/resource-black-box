@@ -1,4 +1,6 @@
-# Test Plan — ServerLimiter
+# Test Plan
+
+## ServerLimiter
 
 **Test driver:** `tests/test_server_limiter.cpp`
 **Command:** `sudo ./build/test_server_limiter`
@@ -12,7 +14,19 @@
 | TC-03 | `tc netem` `slow-3g` apply and reset | The netem qdisc is added on `lo`, then removed by `resetNetwork()` | `network profile 'slow-3g' applied on lo` … `network reset on lo` | PASS |
 | TC-04 | Clean shutdown and `isRunning()` check | The server is stopped and reaped, the cgroup is removed, and `isRunning()` returns false | `server pid 13639 stopped`, `PASS: server limiter test finished cleanly` | PASS |
 
-## Evidence
+**Evidence:**
 
 - Build: [evidence/test_server_limiter_pass.png](evidence/test_server_limiter_pass.png)
 - Run output: [evidence/test_server_limiter_pass_2.png](evidence/test_server_limiter_pass_2.png)
+
+## ClientLimiter
+
+**Test driver:** `tests/test_client_limiter.cpp`
+**Command:** `sudo ./build/test_client_limiter`
+
+| ID | Test Case | Expected Result | Observed (Ubuntu run) | Status |
+|---|---|---|---|---|
+| TC-05 | Normal run under 50% CPU and 128 MB RAM | `rbb_client_<pid>` is created with `cpu.max="50000 100000"` and `memory.max=134217728`; the client exits with code 0 and no signal | `/sys/fs/cgroup/rbb_client_18204 cpu.max="50000 100000" memory.max=134217728`, `pid 18204 exited with code 0` | PASS |
+| TC-06 | Timeout enforcement (`sleep 10`, 2 s timeout) | The client is stopped after 2 s and `timed_out == true` | `pid 18205 timed out after 2 s, terminating`, `killed by signal 15 (Terminated)` | PASS |
+
+**Evidence:** build and run output in [evidence/test_client_limiter_pass.png](evidence/test_client_limiter_pass.png)

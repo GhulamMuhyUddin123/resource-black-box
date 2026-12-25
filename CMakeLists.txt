@@ -15,3 +15,11 @@ add_executable(test_server_limiter
 target_include_directories(test_server_limiter PRIVATE include)
 target_compile_options(test_server_limiter PRIVATE -Wall -Wextra)
 target_link_libraries(test_server_limiter PRIVATE Threads::Threads)
+
+add_executable(test_client_limiter
+    src/ClientLimiter.cpp
+    tests/test_client_limiter.cpp
+)
+target_include_directories(test_client_limiter PRIVATE include)
+target_compile_options(test_client_limiter PRIVATE -Wall -Wextra)
+target_link_libraries(test_client_limiter PRIVATE Threads::Threads)
