@@ -30,3 +30,14 @@
 | TC-06 | Timeout enforcement (`sleep 10`, 2 s timeout) | The client is stopped after 2 s and `timed_out == true` | `pid 18205 timed out after 2 s, terminating`, `killed by signal 15 (Terminated)` | PASS |
 
 **Evidence:** build and run output in [evidence/test_client_limiter_pass.png](evidence/test_client_limiter_pass.png)
+
+## ResourceRecorder
+
+**Test driver:** `tests/test_resource_recorder.cpp`
+**Command:** `sudo ./build/test_resource_recorder`
+
+| ID | Test Case | Expected Result | Observed (Ubuntu run) | Status |
+|---|---|---|---|---|
+| TC-07 | Live `/proc` sampling | 5 samples taken 1 s apart, each with Timestamp, CPU %, RAM KB, Swap KB and RX/TX bytes | `Total samples: 5`; timestamps `1798291961`, `…962`, `…963` (1 s apart); e.g. `CPU: 0%`, `RAM: 3992 KB`, `Swap: 0 KB`, `RX: 274434492 bytes`, `TX: 45494667 bytes` | PASS |
+
+**Evidence:** run output in [evidence/test_resource_recorder_pass.png](evidence/test_resource_recorder_pass.png)
