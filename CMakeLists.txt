@@ -23,3 +23,11 @@ add_executable(test_client_limiter
 target_include_directories(test_client_limiter PRIVATE include)
 target_compile_options(test_client_limiter PRIVATE -Wall -Wextra)
 target_link_libraries(test_client_limiter PRIVATE Threads::Threads)
+
+add_executable(test_resource_recorder
+    src/ResourceRecorder.cpp
+    tests/test_resource_recorder.cpp
+)
+target_include_directories(test_resource_recorder PRIVATE include)
+target_compile_options(test_resource_recorder PRIVATE -Wall -Wextra)
+target_link_libraries(test_resource_recorder PRIVATE Threads::Threads)
