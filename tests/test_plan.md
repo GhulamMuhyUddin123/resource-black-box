@@ -41,3 +41,15 @@
 | TC-07 | Live `/proc` sampling | 5 samples taken 1 s apart, each with Timestamp, CPU %, RAM KB, Swap KB and RX/TX bytes | `Total samples: 5`; timestamps `1798291961`, `…962`, `…963` (1 s apart); e.g. `CPU: 0%`, `RAM: 3992 KB`, `Swap: 0 KB`, `RX: 274434492 bytes`, `TX: 45494667 bytes` | PASS |
 
 **Evidence:** run output in [evidence/test_resource_recorder_pass.png](evidence/test_resource_recorder_pass.png)
+
+## Analyzer & Reports
+
+**Commands:** `./build/test_analyzer`, `./build/test_report`, `./build/test_host`
+
+| ID | Test Case | Expected Result | Observed (Ubuntu run) | Status |
+|---|---|---|---|---|
+| TC-08 | Verdict classification | Application bug, low-resource bug and noise are told apart | All three verdicts printed as expected | PASS |
+| TC-09 | Text report for a signal 11 failure | Shows result, verdict and reason | `was killed by signal 11`, `General Application Bug` | PASS |
+| TC-10 | Host overload check (fake `/proc` data) | Quiet host gives 0, full RAM gives 1 | `quiet: 0`, `full: 1` | PASS |
+
+**Evidence:** [evidence/test_analyzer_pass.png](evidence/test_analyzer_pass.png)
