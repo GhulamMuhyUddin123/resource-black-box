@@ -44,8 +44,3 @@ add_executable(rbb_analyze src/rbb_analyze.cpp src/Analyzer.cpp src/Report.cpp
     src/HostCheck.cpp src/ClientLimiter.cpp src/ResourceRecorder.cpp)
 target_include_directories(rbb_analyze PRIVATE include)
 target_link_libraries(rbb_analyze PRIVATE Threads::Threads)
-
-add_executable(rbb_analyze src/rbb_analyze.cpp src/Analyzer.cpp src/Report.cpp
-    src/HostCheck.cpp src/ClientLimiter.cpp src/ResourceRecorder.cpp)
-target_include_directories(rbb_analyze PRIVATE include)
-target_link_libraries(rbb_analyze PRIVATE Threads::Threads)
