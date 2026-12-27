@@ -8,12 +8,12 @@
 #include <sys/types.h>
 
 struct ResourceSample {
-    long long timestamp;
-    double cpuUsage;
-    long ramKB;
-    long swapKB;
-    long long rxBytes;
-    long long txBytes;
+    long long timestamp = 0;
+    double cpuUsage = 0;
+    long ramKB = 0;
+    long swapKB = 0;
+    long long rxBytes = 0;          // whole host (all interfaces), not per process
+    long long txBytes = 0;
 };
 
 class ResourceRecorder {

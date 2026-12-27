@@ -7,8 +7,9 @@ bool hasFailed(const ClientResult& r) {
 Verdict classify(const Evidence& e) {
     if (!hasFailed(e.result)) return Verdict::Pass;
     if (e.failed_baseline == true) return Verdict::ApplicationBug;
-    if (e.host_pressure) return Verdict::EnvironmentNoise;
+    // A failure that comes back on replay is real, even if the host was busy the first time.
     if (e.failed_baseline == false && e.failed_replay == true) return Verdict::LowResourceBug;
+    if (e.host_pressure) return Verdict::EnvironmentNoise;
     return Verdict::Inconclusive;
 }
 

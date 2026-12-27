@@ -43,4 +43,11 @@ endforeach()
 add_executable(rbb_analyze src/rbb_analyze.cpp src/Analyzer.cpp src/Report.cpp
     src/HostCheck.cpp src/ClientLimiter.cpp src/ResourceRecorder.cpp)
 target_include_directories(rbb_analyze PRIVATE include)
+target_compile_options(rbb_analyze PRIVATE -Wall -Wextra)
 target_link_libraries(rbb_analyze PRIVATE Threads::Threads)
+
+# Unit tests that need no root; the limiter/recorder tests are run by hand with sudo.
+enable_testing()
+add_test(NAME analyzer COMMAND test_analyzer)
+add_test(NAME report COMMAND test_report)
+add_test(NAME host COMMAND test_host)

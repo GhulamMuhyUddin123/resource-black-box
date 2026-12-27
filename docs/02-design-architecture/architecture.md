@@ -38,7 +38,16 @@
                     +---------------------------+
 ```
 
-The Controller reads the run configuration and starts both limiters. The two target processes run under their limits while the Recorder samples them from `/proc`. When a failure happens, or `rbb mark` is called, the Recorder saves its buffer. The Analyzer then reads that snapshot together with the exit status and writes the verdict.
+The diagram shows the target design. In the current code, `rbb_analyze` plays the Controller role for the **client side only**:
+
+1. Run the command under `ClientLimiter` with the given CPU, memory and timeout limits, while a `ResourceRecorder` samples its PID once a second. Write the buffer to `snapshot.csv`.
+2. If that run failed, run it again **without limits** (`snapshot_baseline.csv`), then **replay** it with the same limits (`snapshot_replay.csv`).
+3. Compare host-wide `/proc/stat` and `/proc/meminfo` from before and after the first run (`HostCheck`) to see whether something other than the target overloaded the machine.
+4. Classify the result (`Analyzer`) and write `report.json`, `report.xml` (JUnit) and `report.txt` (`Report`).
+
+On Ctrl-C or SIGTERM, `rbb_analyze` sends SIGTERM to the running client (SIGKILL on a second signal). It then lets the normal path reap the client, remove its cgroup and unlink the recorder socket, and exits with 130 without writing a report. Children are also started with `PR_SET_PDEATHSIG`, so they do not outlive a controller that is killed outright.
+
+Not wired in yet: `ServerLimiter` and network profiles are tested on their own (`test_server_limiter`) but not driven by `rbb_analyze`. The recorder's `mark` command over its Unix socket (`/tmp/rbb-<pid>.sock`) returns the buffer as JSON, but there is no `rbb mark` client program. Replay is an immediate re-run, not a run loaded from a saved configuration.
 
 ## 2. ServerLimiter Design
 
@@ -57,6 +66,8 @@ Files: `include/ServerLimiter.hpp`, `src/ServerLimiter.cpp`
   3. if the server is still alive after 3 s, send `SIGKILL`;
   4. reap it with `waitpid`;
   5. reset the qdisc and `rmdir` the cgroup.
+- **Hard memory limit.** When `memory_mb > 0`, `memory.swap.max` is set to `0` (where the kernel provides it), so the process is OOM-killed at the limit instead of swapping past it. `ClientLimiter` does the same.
+- **Note on `lo`.** netem on `lo` delays all loopback traffic on the host. If `test_server_limiter` is killed before it cleans up, remove the rule by hand with `sudo tc qdisc del dev lo root`.
 - **Without root.** cgroup and `tc` steps print a warning and are skipped. Everything else still runs.
 
 ## 3. Verdict Classification
@@ -66,3 +77,15 @@ Files: `include/ServerLimiter.hpp`, `src/ServerLimiter.cpp`
 | **Environment Noise** | The failure matches resource pressure that the tool did not inject, such as host CPU steal or an unrelated memory spike. It does not happen again when the run is replayed with the same seed and limits. |
 | **Reproducible Low-Resource Bug** | The failure happens again when the run is replayed under the same limits, profile and seed, and goes away without them. Typical signs: an OOM kill (`SIGKILL` near `memory.max`), timeouts under `slow-3g`/`lossy`, or a crash during an injected pause. |
 | **General Application Bug** | The failure happens with or without the limits, for example a `SIGSEGV`/`SIGABRT` seen through `WIFSIGNALED`/`WTERMSIG`, or a non-zero exit while resource usage is normal. |
+
+`Analyzer::classify()` applies these rules in order. A run counts as failed if it timed out, was killed by a signal, or exited non-zero.
+
+1. Did not fail → **Pass**
+2. Failed without limits too → **General Application Bug**
+3. Passed without limits and failed again on replay → **Reproducible Low-Resource Bug**. This holds even if the host was busy during the first run, because the replay reproduced it.
+4. Host was overloaded during the first run → **Environment Noise**
+5. Anything else (for example, failed once and then passed both the baseline and the replay with no host pressure seen) → **Inconclusive**
+
+`HostCheck` reports the host as overloaded if any of these is true: host RAM use above 90%; host swap grew by more than 50 MB during the run; or host CPU busy time, minus the target's own share, above 50%. If a baseline or replay run cannot be started, that piece of evidence is left out rather than counted as a failure.
+
+In the JUnit report, Environment Noise is written as `<skipped>`. Every other non-Pass verdict, including Inconclusive, is written as `<failure>`.

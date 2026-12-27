@@ -2,6 +2,8 @@
 #include <fstream>
 #include <sstream>
 #include <chrono>
+#include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <sys/socket.h>
 #include <sys/un.h>
@@ -29,7 +31,7 @@ ResourceSample ResourceRecorder::sample() {
 
     size_t end = line.rfind(')');
 
-    if (end != string::npos) {
+    if (end != string::npos && end + 2 <= line.size()) {
         istringstream ss(line.substr(end + 2));
         string field;
         unsigned long long utime = 0, stime = 0;
@@ -37,8 +39,10 @@ ResourceSample ResourceRecorder::sample() {
         for (int i = 3; i <= 15; i++) {
             ss >> field;
 
-            if (i == 14) utime = stoull(field);
-            if (i == 15) stime = stoull(field);
+            // strtoull, not stoull: a half-read line from an exiting process must not
+            // throw inside the sampling thread (that would call std::terminate).
+            if (i == 14) utime = strtoull(field.c_str(), nullptr, 10);
+            if (i == 15) stime = strtoull(field.c_str(), nullptr, 10);
         }
 
         ifstream cpuFile("/proc/stat");
@@ -91,7 +95,7 @@ ResourceSample ResourceRecorder::sample() {
 
         istringstream netStream(line.substr(colon + 1));
 
-        long long rx, tx, ignored;
+        long long rx = 0, tx = 0, ignored = 0;
 
         netStream >> rx;
 

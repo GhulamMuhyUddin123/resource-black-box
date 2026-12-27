@@ -3,6 +3,7 @@
 #include <fcntl.h>
 #include <sched.h>
 #include <signal.h>
+#include <sys/prctl.h>
 #include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
@@ -107,6 +108,7 @@ pid_t ServerLimiter::startServer(const std::vector<std::string>& command,
         return -1;
     }
 
+    pid_t parent = getpid();
     pid_t pid = fork();
     if (pid < 0) {
         perror("fork");
@@ -122,6 +124,12 @@ pid_t ServerLimiter::startServer(const std::vector<std::string>& command,
             _exit(1);
         }
         close(sync_pipe[0]);
+
+        // Do not outlive the controller if it is killed (e.g. SIGKILL).
+        prctl(PR_SET_PDEATHSIG, SIGKILL);
+        if (getppid() != parent) {
+            _exit(1);
+        }
 
         if (config.nice_value != 0 &&
             setpriority(PRIO_PROCESS, 0, config.nice_value) < 0) {
@@ -197,6 +205,13 @@ bool ServerLimiter::setupCgroup(pid_t pid, const ServerConfig& config) {
     }
     if (!writeFile(path + "/memory.max", mem_max)) {
         std::cerr << "[limiter] warning: failed to set memory.max\n";
+    }
+
+    // memory.max alone only caps RAM; without this the server could swap past it.
+    std::string swap_max = path + "/memory.swap.max";
+    if (config.memory_mb > 0 && access(swap_max.c_str(), F_OK) == 0 &&
+        !writeFile(swap_max, "0")) {
+        std::cerr << "[limiter] warning: failed to set memory.swap.max\n";
     }
 
     if (!writeFile(path + "/cgroup.procs", std::to_string(pid))) {
