@@ -31,3 +31,16 @@ add_executable(test_resource_recorder
 target_include_directories(test_resource_recorder PRIVATE include)
 target_compile_options(test_resource_recorder PRIVATE -Wall -Wextra)
 target_link_libraries(test_resource_recorder PRIVATE Threads::Threads)
+
+add_executable(test_analyzer src/Analyzer.cpp tests/test_analyzer.cpp)
+add_executable(test_report src/Analyzer.cpp src/Report.cpp tests/test_report.cpp)
+add_executable(test_host src/HostCheck.cpp tests/test_host.cpp)
+foreach(t test_analyzer test_report test_host)
+    target_include_directories(${t} PRIVATE include)
+    target_compile_options(${t} PRIVATE -Wall -Wextra)
+endforeach()
+
+add_executable(rbb_analyze src/rbb_analyze.cpp src/Analyzer.cpp src/Report.cpp
+    src/HostCheck.cpp src/ClientLimiter.cpp src/ResourceRecorder.cpp)
+target_include_directories(rbb_analyze PRIVATE include)
+target_link_libraries(rbb_analyze PRIVATE Threads::Threads)

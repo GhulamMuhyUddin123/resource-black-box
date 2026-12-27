@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resource Black Box report viewer</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef1f3;--ink:#14222b;--line:#b9c4cb;--c:#5b6b75}
+@media (prefers-color-scheme:dark){:root{--bg:#14222b;--ink:#eef1f3;--line:#3d515d;--c:#9fb0ba}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+main{max-width:36rem;margin:0 auto;padding:2rem 1.25rem}
+h1{font-size:1.1rem;margin:0 0 1rem}
+#result{margin-top:1.5rem;border-top:12px solid var(--c);padding-top:1rem}
+#verdict{font-size:2.2rem;line-height:1.15;margin:0 0 .5rem}
+dl{display:grid;grid-template-columns:auto 1fr;margin:1.5rem 0 0}
+dt,dd{margin:0;padding:.5rem 0;border-bottom:1px solid var(--line)}
+dd{text-align:right;overflow-wrap:anywhere;padding-left:1rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Resource Black Box report viewer</h1>
+<label for="file">Choose a report.json file</label><br>
+<input type="file" id="file" accept=".json">
+<p id="error" role="alert"></p>
+<section id="result" hidden>
+  <p id="verdict"></p>
+  <p id="meaning"></p>
+  <dl id="facts"></dl>
+</section>
+</main>
+<script>
+const info = {
+  "Pass": ["#2e8b57", "The program ran without failing."],
+  "Environment Noise": ["#c28a00", "The computer was overloaded, so this may not be a real bug."],
+  "Reproducible Low-Resource Bug": ["#d35400", "It fails only when resources are limited, and it fails again on replay."],
+  "General Application Bug": ["#c0392b", "It fails even without limits."],
+  "Inconclusive": ["#6c7a89", "There is not enough evidence to decide."]
+};
+const $ = id => document.getElementById(id);
+const yesNo = v => v === null || v === undefined ? "Not tried" : v ? "Yes" : "No";
+
+$("file").addEventListener("change", async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  $("error").textContent = "";
+  $("result").hidden = true;
+  try {
+    const r = JSON.parse(await file.text());
+    if (!info[r.verdict]) throw new Error("unknown verdict");
+    const [color, meaning] = info[r.verdict];
+    $("result").style.setProperty("--c", color);
+    $("verdict").textContent = r.verdict;
+    $("meaning").textContent = meaning;
+    const rows = [
+      ["Test", r.test],
+      ["Exit code", r.exit_code < 0 ? "None" : r.exit_code],
+      ["Signal", r.signal || "None"],
+      ["Timed out", yesNo(r.timed_out)],
+      ["Computer overloaded", yesNo(r.host_pressure)],
+      ["Failed without limits", yesNo(r.failed_baseline)],
+      ["Failed again on replay", yesNo(r.failed_replay)]
+    ];
+    $("facts").replaceChildren(...rows.flatMap(([name, value]) => {
+      const dt = document.createElement("dt"), dd = document.createElement("dd");
+      dt.textContent = name;
+      dd.textContent = value;
+      return [dt, dd];
+    }));
+    $("result").hidden = false;
+  } catch {
+    $("error").textContent = "That file is not an rbb report. Choose the report.json made by rbb_analyze.";
+  }
+});
+</script>
+</body>
+</html>
