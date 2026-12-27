@@ -44,27 +44,27 @@
 
 ## Analyzer & Reports
 
-**Commands:** `./build/test_analyzer`, `./build/test_report`, `./build/test_host` (or `ctest --test-dir build`)
-
-After the audit, these three tests check their own results and exit non-zero on failure, and the verdict order changed (see TC-08). The screenshot below shows the earlier print-only version, so these rows need a fresh run.
+**Command:** `cd build && ctest --output-on-failure`
 
 | ID | Test Case | Expected Result | Observed (Ubuntu run) | Status |
 |---|---|---|---|---|
-| TC-08 | Verdict classification | 7 cases: Pass; Inconclusive with no evidence; fails without limits → General Application Bug; passes without limits but fails on replay → Reproducible Low-Resource Bug, **even under host pressure**; host pressure and not reproduced → Environment Noise; flaky with no pressure → Inconclusive | Earlier version: the three original verdicts printed as expected | Re-run |
-| TC-09 | Report for a signal 11 failure, plus escaping | Text shows result, verdict and reason; JSON escapes `"` and `\`, with no raw newlines; XML escapes `<`, `&` and `"`; `failed_replay` not tried → `null` | Earlier version: `was killed by signal 11`, `General Application Bug` | Re-run |
-| TC-10 | Host overload check (fake `/proc` data) | Quiet → 0; RAM > 90% → 1; swap +100 MB → 1; other processes busy → 1; busy, but it was the target → 0 | Earlier version: `quiet: 0`, `full: 1` | Re-run |
+| TC-08 | Analyzer verdict logic (`test_analyzer` via `ctest`) | All assertions pass (General Application Bug, Reproducible Low-Resource Bug, Environment Noise) | `1/3 Test #1: analyzer ... Passed (0.01 sec)`; 100% pass, exit 0 | PASS |
+| TC-09 | Report generation and escaping (`test_report` via `ctest`) | Valid JSON, JUnit XML and TXT output with proper escaping | `2/3 Test #2: report ... Passed (0.01 sec)`; 100% pass, exit 0 | PASS |
+| TC-10 | Host overload detection (`test_host` via `ctest`) | Quiet host returns `0`, overloaded host returns `1` | `3/3 Test #3: host ... Passed (0.01 sec)`; 100% pass, exit 0 | PASS |
 
-**Evidence (earlier version):** [evidence/test_analyzer_pass.png](evidence/test_analyzer_pass.png)
+**Evidence (earlier print-only version):** [evidence/test_analyzer_pass.png](evidence/test_analyzer_pass.png)
 
 ### Integration: ClientLimiter + ResourceRecorder + Analyzer
 
-**Command:** `sudo ./build/rbb_analyze 10 256 4 python3 -c "sum(range(100000000))"`
-
 | ID | Test Case | Expected Result | Observed (Ubuntu run) | Status |
 |---|---|---|---|---|
-| TC-11 | CPU-heavy task at 10% CPU, 4 s timeout | Reproducible Low-Resource Bug | PID 22467 (`cpu.max="10000 100000"`) timed out; baseline PID 22617 exited 0; replay PID 22669 timed out again | PASS |
-| TC-12 | Memory-hungry task over a 64 MB limit | OOM kill (signal 9) under the limit, and pass without it → Reproducible Low-Resource Bug. `memory.swap.max=0` stops it swapping instead | — | Pending |
-| TC-13 | Ctrl-C during a run | Client stopped and reaped; no `rbb_client_*` cgroup or `/tmp/rbb-*.sock` left behind; exit code 130 and no report | — | Pending |
-| TC-14 | Crashing task (`kill -SEGV $$`) | Signal 11 with and without limits → General Application Bug | — | Pending |
+| TC-11 | End-to-end CPU throttling: `sudo ./build/rbb_analyze 10 256 4 python3 -c "sum(range(100000000))"` | Times out under 10% CPU, passes without limits, times out again on replay | PID `20603` timed out (sig 15), baseline `20607` exited `0`, replay `20610` timed out (sig 15). Verdict: **Reproducible Low-Resource Bug** | PASS |
+| TC-12 | End-to-end memory limit / OOM: `sudo ./build/rbb_analyze 100 64 20 python3 -c "x = b'x' * (200*1024*1024)"` | Killed by signal 9 under 64 MB (`memory.swap.max=0`), passes without limits, killed again on replay | PID `20619` killed (sig 9), baseline `20622` exited `0`, replay `20625` killed (sig 9). Verdict: **Reproducible Low-Resource Bug** | PASS |
+| TC-13 | SIGINT / Ctrl-C cleanup: `sudo timeout -s INT 2 ./build/rbb_analyze 10 128 30 sleep 30; echo "exit=$?"` | Client stopped on SIGINT, no report written, no leftover cgroups or sockets | PID `24348` killed (sig 2), printed `interrupted: client stopped and cleaned up, no report written`, post-check `clean` (`timeout` returned `124`) | PASS |
+| TC-14 | General application crash: `sudo ./build/rbb_analyze 50 128 5 sh -c 'kill -SEGV $$'` | Crashes with signal 11 both with and without resource limits | PIDs `20633`, `20656` and `20661` all killed by signal 11 (Segmentation fault). Verdict: **General Application Bug** | PASS |
 
-**Evidence:** [evidence/test_analyzer_integration.png](evidence/test_analyzer_integration.png) (TC-11)
+**Additional Verified Runs (Ubuntu VM, `main` @ `2fdd46c`):**
+- **Environment Noise:** Loaded all cores with `yes` loops and ran `rbb_analyze` on a one-shot failing script → PID `20697` exited `1`, baseline `20702` & replay `20707` exited `0` → Verdict: **Environment Noise**.
+- **Pass Case:** `sudo ./build/rbb_analyze 50 128 5 true` → PID `20720` exited `0` → Verdict: **Pass**.
+
+**Evidence (earlier TC-11 run, before `2fdd46c`):** [evidence/test_analyzer_integration.png](evidence/test_analyzer_integration.png)

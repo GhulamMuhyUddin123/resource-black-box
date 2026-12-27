@@ -90,7 +90,7 @@ All four core modules are implemented and verified on Ubuntu. The parts of the S
 - [x] **Server-Side Limiter & Network Control**: Ghulam Muhy Uddin, `feature/server-limiter`. cgroups v2 limits, seeded `SIGSTOP`/`SIGCONT` pauses, `tc netem` profiles and clean shutdown. TC-01 to TC-04 pass.
 - [x] **Client-Side Limiter**: Huraira Adnan, `feature/client-limiter`. Pipe-synced cgroups v2 limits, `setpriority`, timeout enforcement with `SIGTERM`/`SIGKILL`, and exit-status decoding. TC-05 and TC-06 pass.
 - [x] **Resource Recorder**: Muhammad Mujtaba Alam, `feature/resource-recorder`. Live `/proc` sampling of CPU %, RAM, swap and RX/TX bytes at 1 s intervals. TC-07 passes.
-- [x] **Analyzer, Reports & Optional Viewer**: Umair Javed, `feature/analyzer`. Verdict classification, host overload check, text, JSON and JUnit XML reports, the `rbb_analyze` CLI and `viewer.html`. TC-11, the end-to-end integration run, passes. TC-08 to TC-10 need a fresh run after the audit fixes.
+- [x] **Analyzer, Reports & Optional Viewer**: Umair Javed, `feature/analyzer`. Verdict classification, host overload check, text, JSON and JUnit XML reports, the `rbb_analyze` CLI and `viewer.html`. TC-08 to TC-14 pass.
 
 ### Known gaps
 
@@ -103,7 +103,7 @@ These parts of the SRS are not built yet:
 
 ## Test Plan and Evidence
 
-The full test plan with expected and observed results for TC-01 to TC-14 is in [tests/test_plan.md](tests/test_plan.md). Screenshots of the Ubuntu runs are in [tests/evidence/](tests/evidence/). After the audit fixes, TC-08 to TC-10 need a fresh run, and TC-12 to TC-14 are new and not yet run.
+The full test plan with expected and observed results for TC-01 to TC-14 is in [tests/test_plan.md](tests/test_plan.md). Screenshots of the Ubuntu runs are in [tests/evidence/](tests/evidence/). All test cases, TC-01 to TC-14, are verified on Ubuntu and marked PASS (`main` @ `2fdd46c`).
 
 ## Documentation
 
