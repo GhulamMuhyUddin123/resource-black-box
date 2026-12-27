@@ -61,11 +61,3 @@
 | TC-11 | CPU-heavy task at 10% CPU, 4 s timeout | Reproducible Low-Resource Bug | Timed out when limited, passed without limits, timed out again on replay | PASS |
 
 **Evidence:** [evidence/test_analyzer_integration.png](evidence/test_analyzer_integration.png)
-
-### Integration: ClientLimiter + ResourceRecorder + Analyzer
-
-| ID | Test Case | Expected Result | Observed (Ubuntu run) | Status |
-|---|---|---|---|---|
-| TC-11 | CPU-heavy task at 10% CPU, 4 s timeout | Reproducible Low-Resource Bug | Timed out when limited, passed without limits, timed out again on replay | PASS |
-
-**Evidence:** [evidence/test_analyzer_integration.png](evidence/test_analyzer_integration.png)
